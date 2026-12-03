@@ -13,6 +13,7 @@
 
 # Code coverage profiles and other test artifacts
 *.out
+tmp/
 coverage.html
 coverage.txt
 coverage.xml
@@ -29,6 +30,7 @@ go.work.sum
 # env file
 .env
 
-# Editor/IDE
-# .idea/
-# .vscode/
+# SQLite
+*.db
+*.db-shm
+*.db-wal
