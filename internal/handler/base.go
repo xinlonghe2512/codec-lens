@@ -145,7 +145,6 @@ func Handle[Req validator.Validatable, Res any](
 			},
 			JSONResponseHandler{status: status},
 		)
-
 		if err != nil {
 			writeError(w, err)
 		}
@@ -178,7 +177,6 @@ func HandleFile[Req validator.Validatable](
 				contentType: contentType,
 			},
 		)
-
 		if err != nil {
 			writeError(w, err)
 		}
@@ -206,7 +204,6 @@ func HandleNoContent[Req validator.Validatable](
 			},
 			NoContentResponseHandler{status: status},
 		)
-
 		if err != nil {
 			writeError(w, err)
 		}
