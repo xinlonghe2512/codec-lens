@@ -4,27 +4,59 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"uuid"
 
 	"github.com/xinlonghe2512/codec-lens/internal/model"
 )
 
-var ErrUserNotFound = errors.New("user not found")
+var (
+	ErrUserNotFound       = errors.New("user not found")
+	ErrEmailAlreadyExists = errors.New("email already exists")
+)
 
-// Interface
 type UserRepository interface {
+	Create(ctx context.Context, user *model.User) error
 	GetByID(ctx context.Context, id string) (*model.User, error)
+	GetByEmail(ctx context.Context, email string) (*model.User, error)
 }
 
-// Implementation
 type userRepository struct {
 	db *sql.DB
 }
 
-// Constructor
 func newUserRepository(db *sql.DB) UserRepository {
 	return &userRepository{
 		db: db,
 	}
+}
+
+func (r *userRepository) Create(
+	ctx context.Context,
+	user *model.User,
+) error {
+	user.ID = uuid.New()
+
+	_, err := r.db.ExecContext(
+		ctx,
+		`INSERT INTO users (
+				id,
+				email,
+				username,
+				display_name,
+				avatar_url,
+				password_hash,
+				status
+		) VALUES (?, ?, ?, ?, ?, ?)`,
+		user.ID.String(),
+		user.Email,
+		user.Username,
+		user.DisplayName,
+		user.AvatarURL,
+		user.PasswordHash,
+		user.Status,
+	)
+
+	return err
 }
 
 func (r *userRepository) GetByID(
@@ -45,6 +77,45 @@ func (r *userRepository) GetByID(
 		&user.Username,
 		&user.DisplayName,
 		&user.AvatarURL,
+		&user.Status,
+	)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrUserNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
+}
+
+func (r *userRepository) GetByEmail(
+	ctx context.Context,
+	email string,
+) (*model.User, error) {
+	var user model.User
+
+	err := r.db.QueryRowContext(
+		ctx,
+		`SELECT
+            id,
+            email,
+            username,
+            display_name,
+            avatar_url,
+            password_hash,
+            status
+         FROM users
+         WHERE email = ?`,
+		email,
+	).Scan(
+		&user.ID,
+		&user.Email,
+		&user.Username,
+		&user.DisplayName,
+		&user.PasswordHash,
 		&user.Status,
 	)
 
