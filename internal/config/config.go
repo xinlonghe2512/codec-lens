@@ -55,7 +55,17 @@ type DatabaseConfig struct {
 }
 
 type AuthConfig struct {
-	JwtSecretKey string `validate:"required,min=32"`
+	JwtSecretKey          string `validate:"required,min=32"`
+	JwtAccessTokenTTL     int    `validate:"required,gt=0"`
+	JwtIssuer             string `validate:"required"`
+	JwtAudience           string `validate:"required"`
+	RefreshTokenEnabled   bool
+	JwtRefreshTokenTTL    int `validate:"required_if=RefreshTokenEnabled true,gt=0"`
+	PasswordMinLength     int `validate:"required,gt=0"`
+	PasswordMaxLength     int `validate:"required,gt=0"`
+	LoginMaxAttempts      int `validate:"required,gt=0"`
+	LoginLockoutDuration  int `validate:"required,gt=0"`
+	EmailVerifiedRequired bool
 }
 
 type IntegrationConfig struct {
@@ -123,7 +133,17 @@ func LoadConfig() (Config, error) {
 			PingTimeout:     env.GetInt("DATABASE_PING_TIMEOUT", 5),
 		},
 		AuthConfig: AuthConfig{
-			JwtSecretKey: jwtSecret,
+			JwtSecretKey:          jwtSecret,
+			JwtAccessTokenTTL:     env.GetInt("AUTH_JWT_ACCESS_TOKEN_TTL_IN_MINUTES", 15),
+			JwtIssuer:             env.GetString("AUTH_JWT_ISSUER", "codec-lens"),
+			JwtAudience:           env.GetString("AUTH_JWT_AUDIENCE", "codec-lens-api"),
+			RefreshTokenEnabled:   env.GetBool("AUTH_REFRESH_TOKEN_ENABLED", false),
+			JwtRefreshTokenTTL:    env.GetInt("AUTH_JWT_REFRESH_TOKEN_TTL_IN_HOURS", 168),
+			PasswordMinLength:     env.GetInt("AUTH_PASSWORD_MIN_LENGTH", 8),
+			PasswordMaxLength:     env.GetInt("AUTH_PASSWORD_MAX_LENGTH", 72),
+			LoginMaxAttempts:      env.GetInt("AUTH_MAX_LOGIN_ATTEMPTS", 5),
+			LoginLockoutDuration:  env.GetInt("AUTH_LOGIN_LOCKOUT_DURATION_IN_MINUTES", 15),
+			EmailVerifiedRequired: env.GetBool("AUTH_EMAIL_VERIFIED_REQUIRED", false),
 		},
 		IntegrationConfig: IntegrationConfig{
 			ResendAPIKey: env.GetString("INTEGERATION_RESEND_API_KEY", ""),

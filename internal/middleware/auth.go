@@ -7,27 +7,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
-
 	"github.com/xinlonghe2512/codec-lens/internal/server"
 )
 
 type AuthMiddleware struct {
-	server    *server.Server
-	jwtSecret []byte
-}
-
-type JWTClaims struct {
-	UserID      string   `json:"user_id"`
-	UserRole    string   `json:"user_role"`
-	Permissions []string `json:"permissions,omitempty"`
-	jwt.RegisteredClaims
+	server *server.Server
 }
 
 func NewAuthMiddleware(s *server.Server) *AuthMiddleware {
 	return &AuthMiddleware{
-		server:    s,
-		jwtSecret: []byte(s.Config.AuthConfig.JwtSecretKey),
+		server: s,
 	}
 }
 
@@ -36,36 +25,15 @@ func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 		start := time.Now()
 
 		authHeader := r.Header.Get("Authorization")
-		if authHeader == "" {
-			auth.unauthorized(w)
-			return
-		}
+		parts := strings.Fields(authHeader)
 
-		parts := strings.SplitN(authHeader, " ", 2)
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
 			auth.unauthorized(w)
 			return
 		}
 
-		token, err := jwt.ParseWithClaims(
-			parts[1],
-			&JWTClaims{},
-			func(token *jwt.Token) (any, error) {
-				if token.Method != jwt.SigningMethodHS256 {
-					return nil, jwt.ErrSignatureInvalid
-				}
-
-				return auth.jwtSecret, nil
-			},
-		)
-
-		if err != nil || !token.Valid {
-			auth.unauthorized(w)
-			return
-		}
-
-		claims, ok := token.Claims.(*JWTClaims)
-		if !ok || claims.UserID == "" {
+		claims, err := auth.server.TokenManager.Validate(parts[1])
+		if err != nil {
 			auth.unauthorized(w)
 			return
 		}
@@ -73,7 +41,7 @@ func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 		ctx := r.Context()
 		ctx = context.WithValue(ctx, UserIDKey, claims.UserID)
 		ctx = context.WithValue(ctx, UserRoleKey, claims.UserRole)
-		ctx = context.WithValue(ctx, "permissions", claims.Permissions)
+		ctx = context.WithValue(ctx, PermissionsKey, claims.Permissions)
 
 		auth.server.Logger.Info(
 			"user authenticated successfully",

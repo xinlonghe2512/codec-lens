@@ -12,16 +12,18 @@ import (
 	"github.com/xinlonghe2512/codec-lens/internal/database"
 	"github.com/xinlonghe2512/codec-lens/internal/job"
 	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
+	"github.com/xinlonghe2512/codec-lens/internal/lib/token"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 )
 
 type Server struct {
-	Config      *config.Config
-	Logger      *logger.Logger
-	Database    *sql.DB
-	httpServer  *http.Server
-	JobService  *job.JobService
-	EmailClient *email.Client
+	Config       *config.Config
+	Logger       *logger.Logger
+	Database     *sql.DB
+	httpServer   *http.Server
+	JobService   *job.JobService
+	TokenManager *token.Manager
+	EmailClient  *email.Client
 }
 
 func NewServer(config *config.Config, logger *logger.Logger) (*Server, error) {
@@ -47,6 +49,17 @@ func NewServer(config *config.Config, logger *logger.Logger) (*Server, error) {
 
 	logger.Info("connected to database", "dsn", config.DatabaseConfig.GetDSN())
 
+	// Initialize token manager
+	tokenManager, err := token.NewManager(
+		config.AuthConfig.JwtSecretKey,
+		config.AuthConfig.JwtIssuer,
+		config.AuthConfig.JwtAudience,
+		time.Duration(config.AuthConfig.JwtAccessTokenTTL)*time.Second,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	// Initialize email client
 	emailClient := email.NewClient(config, logger)
 
@@ -58,11 +71,12 @@ func NewServer(config *config.Config, logger *logger.Logger) (*Server, error) {
 	)
 
 	server := &Server{
-		Config:      config,
-		Logger:      logger,
-		Database:    database,
-		JobService:  jobService,
-		EmailClient: emailClient,
+		Config:       config,
+		Logger:       logger,
+		Database:     database,
+		JobService:   jobService,
+		TokenManager: tokenManager,
+		EmailClient:  emailClient,
 	}
 
 	return server, nil
