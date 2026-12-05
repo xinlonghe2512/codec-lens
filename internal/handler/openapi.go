@@ -20,7 +20,6 @@ func NewOpenAPIHandler(s *server.Server) *OpenAPIHandler {
 
 func (h *OpenAPIHandler) ServeOpenAPIUI(w http.ResponseWriter, r *http.Request) {
 	templateBytes, err := os.ReadFile("static/openapi.html")
-
 	if err != nil {
 		http.Error(
 			w,
