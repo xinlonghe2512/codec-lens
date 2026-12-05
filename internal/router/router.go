@@ -18,24 +18,23 @@ func NewRouter(s *server.Server, h *handler.Handlers, services *service.Services
 	r := chi.NewRouter()
 
 	// Define global middlewares
-	r.Use(chiMiddleware.RequestID) // important for rate limiting
-	r.Use(chiMiddleware.RealIP)    // import for rate limiting and analytics and tracing
+	r.Use(chiMiddleware.RequestID)              // important for rate limiting
+	r.Use(chiMiddleware.ClientIPFromRemoteAddr) // import for rate limiting and analytics and tracing
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)                 // recover from crashes
 	r.Use(chiMiddleware.Timeout(60 * time.Second)) // Set a timeout value on the request context (ctx), that will signal through ctx.Done() that the request has timed out and further processing should be stopped.
 
 	// Register versioned routes
 	r.Route("/api/v1", func(r chi.Router) {
-
 		// Public routes
 		r.Group(func(r chi.Router) {
-			registerPublicRoutes(r, h, services)
+			registerPublicRoutes(r, h)
 		})
 
 		// Protected routes
 		r.Group(func(r chi.Router) {
 			r.Use(middlewares.Auth.RequireAuth)
-			registerProtectedRoutes(r, h, services)
+			registerProtectedRoutes(r, h)
 		})
 	})
 
