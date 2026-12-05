@@ -9,16 +9,24 @@ import (
 )
 
 type Config struct {
-	ApplicationConfig ApplicationConfig
-	ServerConfig      ServerConfig
-	DatabaseConfig    DatabaseConfig
-	AuthConfig        AuthConfig
+	ApplicationConfig   ApplicationConfig
+	BackgroundJobConfig BackgroundJobConfig
+	ServerConfig        ServerConfig
+	DatabaseConfig      DatabaseConfig
+	AuthConfig          AuthConfig
+	IntegrationConfig   IntegrationConfig
 }
 
 type ApplicationConfig struct {
-	Name        string `validate:"required"`
-	Version     string `validate:"required"`
-	Environment string `validate:"required"`
+	Name           string `validate:"required"`
+	Version        string `validate:"required"`
+	Environment    string `validate:"required"`
+	ContextTimeout int    `validate:"required"`
+}
+
+type BackgroundJobConfig struct {
+	BackgroundJobWorkers   int `validate:"required"`
+	BackgroundJobQueueSize int `validate:"required"`
 }
 
 type ServerConfig struct {
@@ -50,6 +58,10 @@ type AuthConfig struct {
 	JwtSecretKey string `validate:"required,min=32"`
 }
 
+type IntegrationConfig struct {
+	ResendAPIKey string `validate:"required"`
+}
+
 func LoadConfig() (Config, error) {
 	environment := env.GetString("APPLICATION_ENVIRONMENT", "development")
 
@@ -73,11 +85,16 @@ func LoadConfig() (Config, error) {
 		)
 	}
 
-	cfg := Config{
+	config := Config{
 		ApplicationConfig: ApplicationConfig{
-			Name:        env.GetString("APPLICATION_NAME", "codec-lens"),
-			Version:     env.GetString("APPLICATION_VERSION", "1.0.0"),
-			Environment: environment,
+			Name:           env.GetString("APPLICATION_NAME", "codec-lens"),
+			Version:        env.GetString("APPLICATION_VERSION", "1.0.0"),
+			Environment:    environment,
+			ContextTimeout: env.GetInt("APPLICATION_CONTEXT_TIMEOUT", 30),
+		},
+		BackgroundJobConfig: BackgroundJobConfig{
+			BackgroundJobWorkers:   env.GetInt("BACKGROUND_JOB_WORKERS", 5),
+			BackgroundJobQueueSize: env.GetInt("BACKGROUND_JOB_QUEUE_SIZE", 100),
 		},
 		ServerConfig: ServerConfig{
 			Port:         env.GetInt("SERVER_HTTP_PORT", 8080),
@@ -108,18 +125,21 @@ func LoadConfig() (Config, error) {
 		AuthConfig: AuthConfig{
 			JwtSecretKey: jwtSecret,
 		},
+		IntegrationConfig: IntegrationConfig{
+			ResendAPIKey: env.GetString("INTEGERATION_RESEND_API_KEY", ""),
+		},
 	}
 
 	validate := validator.New()
 
-	if err := validate.Struct(cfg); err != nil {
+	if err := validate.Struct(config); err != nil {
 		return Config{}, fmt.Errorf(
 			"configuration validation failed: %w",
 			err,
 		)
 	}
 
-	return cfg, nil
+	return config, nil
 }
 
 func (c *DatabaseConfig) GetDSN() string {
