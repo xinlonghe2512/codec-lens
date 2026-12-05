@@ -6,13 +6,13 @@ import (
 )
 
 type Services struct {
-	Auth *AuthService
+	Email *EmailService
 }
 
 func NewServices(s *server.Server, repos *repository.Repositories) (*Services, error) {
-	authService := NewAuthService(s)
+	emailService := NewEmailService(s)
 
 	return &Services{
-		Auth: authService,
+		Email: emailService,
 	}, nil
 }

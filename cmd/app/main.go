@@ -11,6 +11,7 @@ import (
 
 	"github.com/xinlonghe2512/codec-lens/internal/config"
 	"github.com/xinlonghe2512/codec-lens/internal/handler"
+	"github.com/xinlonghe2512/codec-lens/internal/job"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/repository"
 	"github.com/xinlonghe2512/codec-lens/internal/router"
@@ -18,48 +19,59 @@ import (
 	"github.com/xinlonghe2512/codec-lens/internal/service"
 )
 
-// Create a background context for the application
-// ctx := context.Background()
-
-const DefaultContextTimeout = 30 * time.Second
-
 func main() {
 	// Define Logger
-	log := logger.NewLogger()
+	logger := logger.NewLogger()
 
 	// Load configuration from environment variables
-	cfg, err := config.LoadConfig()
+	config, err := config.LoadConfig()
 	if err != nil {
-		log.Error("failed to load configuration", "error", err)
+		logger.Error("failed to load configuration", "error", err)
 		os.Exit(1)
 	}
 
-	// Initialize server and database connection
-	srv, err := server.NewServer(&cfg, log)
+	// Initialize server, database connection, and background job service
+	server, err := server.NewServer(&config, logger)
 	if err != nil {
-		log.Error("failed to initialize server and/or database connection", "error", err)
+		logger.Error(
+			"failed to initialize server, database connection or job service",
+			"error",
+			err)
 		os.Exit(1)
 	}
 
 	// Initialize repositories
-	repo := repository.NewRepositories(srv)
+	repository := repository.NewRepositories(server)
 
 	// Initialize services
-	services, serviceErr := service.NewServices(srv, repo)
-	if serviceErr != nil {
-		log.Error("failed to create services", "error", err)
-		_ = srv.Close()
+	services, err := service.NewServices(server, repository)
+	if err != nil {
+		logger.Error("failed to create services", "error", err)
+		_ = server.Close()
 		os.Exit(1)
 	}
 
-	// Initialize handlers
-	handlers := handler.NewHandlers(srv, services)
+	// Initialize job handlers.
+	emailHandler := job.NewEmailHandler(
+		repository.User,
+		services.Email,
+		logger,
+	)
+
+	// Register job handlers.
+	server.JobService.RegisterHandlers(emailHandler)
+
+	// Start background job workers.
+	server.JobService.Start()
+
+	// Initialize HTTP handlers
+	handlers := handler.NewHandlers(server, services)
 
 	// Initialize router
-	r := router.NewRouter(srv, handlers, services)
+	router := router.NewRouter(server, handlers, services)
 
 	// Setup HTTP server
-	srv.SetupHTTPServer(r)
+	server.SetupHTTPServer(router)
 
 	// Handle termination signals.
 	ctx, stop := signal.NotifyContext(
@@ -73,29 +85,30 @@ func main() {
 	serverErr := make(chan error, 1)
 
 	go func() {
-		serverErr <- srv.Start()
+		serverErr <- server.Start()
 	}()
 
 	select {
 	case err = <-serverErr:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Error("failed to start server", "error", err)
+			logger.Error("failed to start server", "error", err)
 		}
 
 	case <-ctx.Done():
-		log.Info("shutdown signal received")
+		logger.Info("shutdown signal received")
 	}
 
 	// Graceful shutdown.
 	shutdownCtx, cancel := context.WithTimeout(
 		context.Background(),
-		DefaultContextTimeout,
+		time.Duration(config.ApplicationConfig.ContextTimeout),
 	)
 	defer cancel()
 
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Error("failed to shutdown server gracefully", "error", err)
+	// Shutdown server.
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("failed to shutdown server gracefully", "error", err)
 	}
 
-	log.Info("server exited properly")
+	logger.Info("server exited properly")
 }
