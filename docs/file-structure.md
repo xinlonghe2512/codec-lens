@@ -19,6 +19,7 @@ This document serves as a baseline ...
 │   ├── migrations
 │   └── queries
 ├── docs
+│   ├── swagger
 ├── internal
 │   ├── config
 │   ├── database
@@ -43,5 +44,5 @@ This document serves as a baseline ...
 │   ├── service
 │   ├── sqlerrs
 │   └── validator
-└── static
+└── script
 ```

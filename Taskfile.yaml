@@ -30,3 +30,8 @@ tasks:
     - go mod tidy
     - echo 'Verifying dependencies...'
     - go mod verify
+
+  openapi:
+    desc: Generate the OpenAPI documentation
+    cmds:
+      - swag init -g main.go -d cmd/app,internal -o docs/swagger
