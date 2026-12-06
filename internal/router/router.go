@@ -1,6 +1,7 @@
 package router
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -12,20 +13,23 @@ import (
 	"github.com/xinlonghe2512/codec-lens/internal/service"
 )
 
-func NewRouter(s *server.Server, h *handler.Handlers, services *service.Services) *chi.Mux {
+func NewRouter(s *server.Server, h *handler.Handlers, services *service.Services, apiVersion int) *chi.Mux {
+	router := chi.NewRouter()
+
 	middlewares := middleware.NewCustomMiddlewares(s)
 
-	r := chi.NewRouter()
-
 	// Define global middlewares
-	r.Use(chiMiddleware.RequestID)              // important for rate limiting
-	r.Use(chiMiddleware.ClientIPFromRemoteAddr) // import for rate limiting and analytics and tracing
-	r.Use(chiMiddleware.Logger)
-	r.Use(chiMiddleware.Recoverer)                 // recover from crashes
-	r.Use(chiMiddleware.Timeout(60 * time.Second)) // Set a timeout value on the request context (ctx), that will signal through ctx.Done() that the request has timed out and further processing should be stopped.
+	router.Use(chiMiddleware.RequestID)              // important for rate limiting
+	router.Use(chiMiddleware.ClientIPFromRemoteAddr) // import for rate limiting and analytics and tracing
+	router.Use(chiMiddleware.Logger)
+	router.Use(chiMiddleware.Recoverer)                 // recover from crashes
+	router.Use(chiMiddleware.Timeout(60 * time.Second)) // Set a timeout value on the request context (ctx), that will signal through ctx.Done() that the request has timed out and further processing should be stopped.
+
+	// Register system routes
+	registerSystemRoutes(router, h)
 
 	// Register versioned routes
-	r.Route("/api/v1", func(r chi.Router) {
+	router.Route(fmt.Sprintf("/api/v%d", apiVersion), func(r chi.Router) {
 		// Public routes
 		r.Group(func(r chi.Router) {
 			registerPublicRoutes(r, h)
@@ -38,5 +42,5 @@ func NewRouter(s *server.Server, h *handler.Handlers, services *service.Services
 		})
 	})
 
-	return r
+	return router
 }
