@@ -6,19 +6,8 @@ import (
 	"mime"
 	"net/http"
 
-	"github.com/xinlonghe2512/codec-lens/internal/server"
 	validator "github.com/xinlonghe2512/codec-lens/internal/validator"
 )
-
-// Handler provides base functionality for all handlers
-type Handler struct {
-	server *server.Server
-}
-
-// NewHandler creates a new base handler
-func NewHandler(s *server.Server) Handler {
-	return Handler{server: s}
-}
 
 // HandlerFunc represents a typed handler function that processes a request
 // and returns a response.
