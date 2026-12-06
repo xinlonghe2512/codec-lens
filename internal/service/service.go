@@ -7,17 +7,21 @@ import (
 
 type Services struct {
 	Auth  *AuthService
+	User  *UserService
 	Email *EmailService
 }
 
-func NewServices(s *server.Server, repos *repository.Repositories) (*Services, error) {
-	emailService := NewEmailService(s)
-
+func NewServices(s *server.Server, r *repository.Repositories) (*Services, error) {
 	return &Services{
 		Auth: NewAuthService(
-			repos.User,
+			r.User,
 			s.TokenManager,
 		),
-		Email: emailService,
+		User: NewUserService(
+			r.User,
+		),
+		Email: NewEmailService(
+			s.EmailClient,
+		),
 	}, nil
 }
