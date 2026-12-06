@@ -4,17 +4,50 @@ import (
 	"net/http"
 
 	"github.com/xinlonghe2512/codec-lens/internal/json"
+	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/service"
 )
 
 type AuthHandler struct {
-	auth *service.AuthService
+	auth   *service.AuthService
+	logger *logger.Logger
 }
 
-func NewAuthHandler(auth *service.AuthService) *AuthHandler {
-	return &AuthHandler{auth: auth}
+func NewAuthHandler(
+	auth *service.AuthService,
+	logger *logger.Logger,
+) *AuthHandler {
+	return &AuthHandler{
+		auth:   auth,
+		logger: logger,
+	}
 }
 
+type AuthHTTPResponse struct {
+	ID          string `json:"id"`
+	Email       string `json:"email"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+	AvatarURL   string `json:"avatar_url"`
+	Status      string `json:"status"`
+	Token       string `json:"token"`
+}
+
+type AuthHTTPErrorResponse struct {
+	Error string `json:"error" example:"invalid input"`
+}
+
+// Register godoc
+// @Summary Register a new user
+// @Description Register a new user account.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body service.RegisterInput true "Registration details"
+// @Success 201 {object} AuthHTTPResponse
+// @Failure 400 {object} AuthHTTPErrorResponse
+// @Failure 409 {object} AuthHTTPErrorResponse
+// @Router /auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var input service.RegisterInput
 
@@ -32,6 +65,16 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	json.Write(w, http.StatusCreated, result)
 }
 
+// Login godoc
+// @Summary Login
+// @Description Authenticate using email and password.
+// @Tags Authentication
+// @Accept json
+// @Produce json
+// @Param request body service.LoginInput true "Login credentials"
+// @Success 200 {object} AuthHTTPResponse
+// @Failure 401 {object} AuthHTTPErrorResponse
+// @Router /auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var input service.LoginInput
 

@@ -19,9 +19,9 @@ var (
 )
 
 type AuthService struct {
-	users    repository.UserRepository
-	tokens   *token.Manager
-	password *password.Hasher
+	users  repository.UserRepository
+	tokens *token.Manager
+	hasher *password.Hasher
 }
 
 func NewAuthService(
@@ -31,6 +31,7 @@ func NewAuthService(
 	return &AuthService{
 		users:  users,
 		tokens: tokens,
+		hasher: password.NewHasher(),
 	}
 }
 
@@ -45,15 +46,15 @@ type LoginInput struct {
 	Password string
 }
 
-type AuthResponse struct {
-	User  *model.User `json:"user"`
-	Token string      `json:"token"`
+type AuthResult struct {
+	User  *model.User
+	Token string
 }
 
 func (s *AuthService) Register(
 	ctx context.Context,
 	input RegisterInput,
-) (*AuthResponse, error) {
+) (*AuthResult, error) {
 	input.Email = strings.TrimSpace(input.Email)
 	input.Username = strings.TrimSpace(input.Username)
 
@@ -63,7 +64,7 @@ func (s *AuthService) Register(
 		return nil, ErrInvalidInput
 	}
 
-	passwordHash, err := s.password.Hash(input.Password)
+	passwordHash, err := s.hasher.Hash(input.Password)
 	if err != nil {
 		return nil, err
 	}
@@ -73,12 +74,12 @@ func (s *AuthService) Register(
 		Username:     input.Username,
 		PasswordHash: passwordHash,
 		Role:         model.RoleUser,
-		Status:       "active",
 	}
 
 	if err := s.users.Create(ctx, user); err != nil {
-		// Map the repository's unique-email error to
-		// ErrEmailAlreadyExists here.
+		if errors.Is(err, repository.ErrEmailAlreadyExists) {
+			return nil, ErrEmailAlreadyExists
+		}
 		return nil, err
 	}
 
@@ -92,7 +93,7 @@ func (s *AuthService) Register(
 		return nil, err
 	}
 
-	return &AuthResponse{
+	return &AuthResult{
 		User:  user,
 		Token: accessToken,
 	}, nil
@@ -101,7 +102,7 @@ func (s *AuthService) Register(
 func (s *AuthService) Login(
 	ctx context.Context,
 	input LoginInput,
-) (*AuthResponse, error) {
+) (*AuthResult, error) {
 	input.Email = strings.TrimSpace(input.Email)
 
 	if input.Email == "" || input.Password == "" {
@@ -110,11 +111,10 @@ func (s *AuthService) Login(
 
 	user, err := s.users.GetByEmail(ctx, input.Email)
 	if err != nil {
-		// Avoid revealing whether an email exists.
 		return nil, ErrInvalidCredentials
 	}
 
-	if err := s.password.Compare(
+	if err := s.hasher.Compare(
 		user.PasswordHash,
 		input.Password,
 	); err != nil {
@@ -131,7 +131,7 @@ func (s *AuthService) Login(
 		return nil, err
 	}
 
-	return &AuthResponse{
+	return &AuthResult{
 		User:  user,
 		Token: accessToken,
 	}, nil
