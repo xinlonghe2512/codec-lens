@@ -16,50 +16,12 @@ This document serves as a baseline ...
 
 ```mermaid
 flowchart TB
-    subgraph Client["Presentation Layer"]
-        Svelte["Svelte Frontend"]
-        Browser["Web Browser"]
-        Svelte --> Browser
+    subgraph System["System Architecture"]
+        Frontend["Svelte Application"]
+        Backend["Go Application"]
+        Database["SQLite Database"]
     end
 
-    subgraph Backend["Backend Application — Go"]
-        Server["HTTP Server"]
-
-        subgraph HTTP["HTTP Layer"]
-            Router["Chi Router"]
-            Middleware["HTTP Middleware"]
-            Handlers["HTTP Handlers"]
-        end
-
-        subgraph Core["Application Layer"]
-            Auth["JWT Authentication"]
-            Validation["Request Validation"]
-            Services["Business Logic / Services"]
-        end
-
-        subgraph Infrastructure["Infrastructure Layer"]
-            Repository["Data Access Layer"]
-            Config["Configuration"]
-            Logger["Structured Logging"]
-        end
-    end
-
-    subgraph Data["Data Layer"]
-        SQLite[("SQLite Database")]
-    end
-
-    Browser -->|"HTTP / JSON API"| Server
-    Server --> Router
-    Router --> Middleware
-    Middleware --> Handlers
-
-    Handlers --> Auth
-    Handlers --> Validation
-    Handlers --> Services
-
-    Services --> Repository
-    Repository --> SQLite
-
-    Config -.-> Server
-    Logger -.-> Server
+    Frontend -->|"HTTP / JSON API"| Backend
+    Backend -->|"SQLite Driver"| Database
 ```
