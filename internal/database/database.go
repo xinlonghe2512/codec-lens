@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/xinlonghe2512/codec-lens/internal/config"
 	_ "modernc.org/sqlite"
+
+	"github.com/xinlonghe2512/codec-lens/internal/config"
 )
 
 func OpenDB(ctx context.Context, cfg config.DatabaseConfig) (*sql.DB, error) {
