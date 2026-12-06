@@ -1,0 +1,150 @@
+basePath: /api/v1
+definitions:
+  handler.AuthHTTPErrorResponse:
+    properties:
+      error:
+        example: invalid input
+        type: string
+    type: object
+  handler.AuthHTTPResponse:
+    properties:
+      avatar_url:
+        type: string
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      status:
+        type: string
+      token:
+        type: string
+      username:
+        type: string
+    type: object
+  handler.UserHTTPErrorResponse:
+    properties:
+      error:
+        example: invalid input
+        type: string
+    type: object
+  handler.UserHTTPResponse:
+    properties:
+      avatarUrl:
+        type: string
+      displayName:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      status:
+        type: string
+      username:
+        type: string
+    type: object
+  service.LoginInput:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  service.RegisterInput:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: API documentation for Codec Lens.
+  title: Codec Lens API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate using email and password.
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/service.LoginInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AuthHTTPResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.AuthHTTPErrorResponse'
+      summary: Login
+      tags:
+      - Authentication
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user account.
+      parameters:
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/service.RegisterInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.AuthHTTPResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handler.AuthHTTPErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/handler.AuthHTTPErrorResponse'
+      summary: Register a new user
+      tags:
+      - Authentication
+  /users/me:
+    get:
+      description: Retrieve the authenticated user's profile.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.UserHTTPResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/handler.UserHTTPErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get current user
+      tags:
+      - Users
+securityDefinitions:
+  BearerAuth:
+    description: Enter your token with the Bearer prefix, e.g. Bearer <token>.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
