@@ -4,16 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/xinlonghe2512/codec-lens/internal/server"
+	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
 )
 
 type EmailService struct {
-	server *server.Server
+	emailClient *email.Client
 }
 
-func NewEmailService(s *server.Server) *EmailService {
+func NewEmailService(
+	c *email.Client,
+) *EmailService {
 	return &EmailService{
-		server: s,
+		emailClient: c,
 	}
 }
 
@@ -22,7 +24,7 @@ func (s *EmailService) SendWelcomeEmail(
 	recipient string,
 	name string,
 ) error {
-	if err := s.server.EmailClient.SendWelcomeEmail(
+	if err := s.emailClient.SendWelcomeEmail(
 		recipient,
 		name,
 	); err != nil {
