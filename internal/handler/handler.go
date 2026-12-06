@@ -6,15 +6,29 @@ import (
 )
 
 type Handlers struct {
-	OpenAPI *OpenAPIHandler
 	Health  *HealthHandler
+	OpenAPI *OpenAPIHandler
 	Auth    *AuthHandler
+	User    *UserHandler
 }
 
-func NewHandlers(s *server.Server, services *service.Services) *Handlers {
+func NewHandlers(
+	s *server.Server,
+	services *service.Services,
+) *Handlers {
 	return &Handlers{
-		OpenAPI: NewOpenAPIHandler(s),
-		Health:  NewHealthHandler(s),
-		Auth:    NewAuthHandler(services.Auth),
+		Health: NewHealthHandler(
+			s.Database,
+			s.Logger,
+		),
+		OpenAPI: NewOpenAPIHandler(),
+		Auth: NewAuthHandler(
+			services.Auth,
+			s.Logger,
+		),
+		User: NewUserHandler(
+			services.User,
+			s.Logger,
+		),
 	}
 }
