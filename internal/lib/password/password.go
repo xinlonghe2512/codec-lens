@@ -15,7 +15,13 @@ type Hasher struct {
 	cost int
 }
 
-func NewHasher(cost int) *Hasher {
+func NewHasher(costs ...int) *Hasher {
+	cost := bcrypt.DefaultCost
+
+	if len(costs) > 0 {
+		cost = costs[0]
+	}
+
 	if cost < bcrypt.MinCost || cost > bcrypt.MaxCost {
 		cost = bcrypt.DefaultCost
 	}
