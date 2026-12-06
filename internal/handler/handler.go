@@ -7,12 +7,14 @@ import (
 
 type Handlers struct {
 	OpenAPI *OpenAPIHandler
+	Health  *HealthHandler
 	Auth    *AuthHandler
 }
 
 func NewHandlers(s *server.Server, services *service.Services) *Handlers {
 	return &Handlers{
 		OpenAPI: NewOpenAPIHandler(s),
+		Health:  NewHealthHandler(s),
 		Auth:    NewAuthHandler(services.Auth),
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
+
+	"github.com/xinlonghe2512/codec-lens/internal/server"
 )
 
 // HealthHandler handles application health checks.
@@ -13,9 +15,9 @@ type HealthHandler struct {
 }
 
 // NewHealthHandler creates a new health handler.
-func NewHealthHandler(h Handler) *HealthHandler {
+func NewHealthHandler(s *server.Server) *HealthHandler {
 	return &HealthHandler{
-		Handler: h,
+		Handler: NewHandler(s),
 	}
 }
 
