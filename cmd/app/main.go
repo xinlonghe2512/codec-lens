@@ -1,3 +1,12 @@
+// @title Codec Lens API
+// @version 1.0
+// @description API documentation for Codec Lens.
+// @BasePath /api/v1
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Enter your token with the Bearer prefix, e.g. Bearer <token>.
+
 package main
 
 import (
@@ -8,6 +17,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	_ "github.com/xinlonghe2512/codec-lens/docs/swagger"
 
 	"github.com/xinlonghe2512/codec-lens/internal/config"
 	"github.com/xinlonghe2512/codec-lens/internal/handler"
@@ -44,7 +55,10 @@ func main() {
 	repository := repository.NewRepositories(server)
 
 	// Initialize services
-	services, err := service.NewServices(server, repository)
+	services, err := service.NewServices(
+		server,
+		repository,
+	)
 	if err != nil {
 		logger.Error("failed to create services", "error", err)
 		_ = server.Close()
@@ -65,15 +79,23 @@ func main() {
 	server.JobService.Start()
 
 	// Initialize HTTP handlers
-	handlers := handler.NewHandlers(server, services)
+	handlers := handler.NewHandlers(
+		server,
+		services,
+	)
 
 	// Initialize router
-	router := router.NewRouter(server, handlers, services)
+	router := router.NewRouter(
+		server,
+		handlers,
+		services,
+		config.ApplicationConfig.ApiVersion,
+	)
 
 	// Setup HTTP server
 	server.SetupHTTPServer(router)
 
-	// Handle termination signals.
+	// Handle termination signals
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -81,7 +103,7 @@ func main() {
 	)
 	defer stop()
 
-	// Start HTTP server.
+	// Start HTTP server
 	serverErr := make(chan error, 1)
 
 	go func() {

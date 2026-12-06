@@ -20,6 +20,7 @@ type Config struct {
 type ApplicationConfig struct {
 	Name           string `validate:"required"`
 	Version        string `validate:"required"`
+	ApiVersion     int    `validate:"required"`
 	Environment    string `validate:"required"`
 	ContextTimeout int    `validate:"required"`
 }
@@ -99,6 +100,7 @@ func LoadConfig() (Config, error) {
 		ApplicationConfig: ApplicationConfig{
 			Name:           env.GetString("APPLICATION_NAME", "codec-lens"),
 			Version:        env.GetString("APPLICATION_VERSION", "1.0.0"),
+			ApiVersion:     env.GetInt("APPLICATION_API_VERSION", 1),
 			Environment:    environment,
 			ContextTimeout: env.GetInt("APPLICATION_CONTEXT_TIMEOUT", 30),
 		},
