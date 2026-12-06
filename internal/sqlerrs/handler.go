@@ -4,9 +4,10 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/xinlonghe2512/codec-lens/internal/errs"
 	sqlite "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
+
+	"github.com/xinlonghe2512/codec-lens/internal/errs"
 )
 
 // HandleError converts SQLite errors into application errors.
