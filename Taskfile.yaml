@@ -32,6 +32,16 @@ tasks:
     - go mod verify
 
   openapi:
-    desc: Generate the OpenAPI documentation
+    desc: Generate the OpenAPI documentation using swaggo/swag
     cmds:
       - swag init -g main.go -d cmd/app,internal -o docs/swagger
+
+  migrate-up:
+    desc: Apply database migrations using golang-migrate v4
+    cmds:
+      - go run -tags 'sqlite3' github.com/golang-migrate/migrate/v4/cmd/migrate -source "file://db/migrations" -database "sqlite3://db/codec-lens.db" up
+
+  sqlc-generate:
+    desc: Generate Go code from SQL queries using sqlc
+    cmds:
+      - sqlc generate
