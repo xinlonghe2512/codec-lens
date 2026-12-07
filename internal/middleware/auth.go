@@ -7,38 +7,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xinlonghe2512/codec-lens/internal/config"
-	"github.com/xinlonghe2512/codec-lens/internal/lib/token"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
+	"github.com/xinlonghe2512/codec-lens/internal/util/auth"
 )
 
 type AuthMiddleware struct {
-	tokens *token.Manager
+	tokens TokenManager
 	logger *logger.Logger
 }
 
 func NewAuthMiddleware(
-	config *config.AuthConfig,
+	tokens TokenManager,
 	logger *logger.Logger,
 ) *AuthMiddleware {
-	// Initialize token manager
-	tokens, err := token.NewManager(
-		config.JwtSecretKey,
-		config.JwtIssuer,
-		config.JwtAudience,
-		time.Duration(config.JwtAccessTokenTTL)*time.Second,
-	)
-	if err != nil {
-		return nil
-	}
-
 	return &AuthMiddleware{
 		tokens: tokens,
 		logger: logger,
 	}
 }
 
-func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
+func (m *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
@@ -46,25 +34,25 @@ func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 		parts := strings.Fields(authHeader)
 
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-			auth.unauthorized(w)
+			m.unauthorized(w)
 			return
 		}
 
-		claims, err := auth.tokens.Validate(parts[1])
+		claims, err := m.tokens.Validate(parts[1])
 		if err != nil {
-			auth.unauthorized(w)
+			m.unauthorized(w)
 			return
 		}
 
 		ctx := r.Context()
-		ctx = context.WithValue(ctx, UserIDKey, claims.UserID)
-		ctx = context.WithValue(ctx, UserRoleKey, claims.UserRole)
-		ctx = context.WithValue(ctx, PermissionsKey, claims.Permissions)
+		ctx = context.WithValue(ctx, auth.UserIDKey, claims.UserID)
+		ctx = context.WithValue(ctx, auth.UserRoleKey, claims.UserRole)
+		ctx = context.WithValue(ctx, auth.PermissionsKey, claims.Permissions)
 
-		auth.logger.Info(
+		m.logger.Info(
 			"user authenticated successfully",
 			"user_id", claims.UserID,
-			"request_id", GetRequestID(r),
+			"request_id", auth.GetRequestID(r),
 			"duration", time.Since(start),
 		)
 
@@ -72,7 +60,7 @@ func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 	})
 }
 
-func (auth *AuthMiddleware) unauthorized(w http.ResponseWriter) {
+func (m *AuthMiddleware) unauthorized(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnauthorized)
 

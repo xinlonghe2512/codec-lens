@@ -7,9 +7,9 @@ import (
 
 	"github.com/xinlonghe2512/codec-lens/internal/domain"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
-	"github.com/xinlonghe2512/codec-lens/internal/middleware"
 	"github.com/xinlonghe2512/codec-lens/internal/repository"
 	"github.com/xinlonghe2512/codec-lens/internal/service"
+	"github.com/xinlonghe2512/codec-lens/internal/util/auth"
 	"github.com/xinlonghe2512/codec-lens/internal/util/json"
 )
 
@@ -102,7 +102,7 @@ func (h *UserHandler) GetMe(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	userID := middleware.GetUserID(r)
+	userID := auth.GetUserID(r)
 
 	if userID == "" {
 		h.writeError(w, http.StatusUnauthorized, "unauthorized")
@@ -189,7 +189,7 @@ func (h *UserHandler) UpdateDisplayName(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	userID := middleware.GetUserID(r)
+	userID := auth.GetUserID(r)
 
 	if userID == "" {
 		h.writeError(w, http.StatusUnauthorized, "unauthorized")
