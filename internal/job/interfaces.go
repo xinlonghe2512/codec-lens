@@ -13,7 +13,7 @@ type Handler interface {
 	) error
 }
 
-type EmailSender interface {
+type EmailProvider interface {
 	SendEmail(
 		recipient string,
 		template email.Template,

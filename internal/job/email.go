@@ -10,12 +10,12 @@ import (
 )
 
 type EmailHandler struct {
-	email  EmailSender
+	email  EmailProvider
 	logger *logger.Logger
 }
 
 func NewEmailHandler(
-	email EmailSender,
+	email EmailProvider,
 	logger *logger.Logger,
 ) *EmailHandler {
 	return &EmailHandler{
