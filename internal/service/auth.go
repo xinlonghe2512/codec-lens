@@ -20,6 +20,7 @@ type AuthService struct {
 	users  UserRepository
 	tokens TokenManager
 	hasher PasswordHasher
+	email  *EmailService
 	logger *logger.Logger
 }
 
@@ -27,6 +28,7 @@ func NewAuthService(
 	users UserRepository,
 	tokens TokenManager,
 	hasher PasswordHasher,
+	email *EmailService,
 	logger *logger.Logger,
 ) *AuthService {
 	return &AuthService{

@@ -1,5 +1,5 @@
 package job
 
 const (
-	JobTypeWelcomeEmail = "email:welcome"
+	JobTypeEmail = "email"
 )

@@ -3,20 +3,20 @@ package job
 import (
 	"context"
 
-	"github.com/xinlonghe2512/codec-lens/internal/model"
+	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
 )
 
-type UserRepository interface {
-	GetByID(
+type Handler interface {
+	HandleEmail(
 		ctx context.Context,
-		id string,
-	) (*model.User, error)
+		job Job,
+	) error
 }
 
-type EmailClient interface {
-	SendWelcomeEmail(
-		ctx context.Context,
+type EmailSender interface {
+	SendEmail(
 		recipient string,
-		name string,
+		template email.Template,
+		data map[string]string,
 	) error
 }

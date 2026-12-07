@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 
@@ -11,52 +10,45 @@ import (
 )
 
 type EmailService struct {
-	email      *email.Client
 	jobService *job.JobService
 	logger     *logger.Logger
 }
 
+var _ EmailEnqueuer = (*EmailService)(nil)
+
 func NewEmailService(
-	emailProviderApiKey string,
 	jobService *job.JobService,
 	logger *logger.Logger,
 ) *EmailService {
-	// Initialize email client
-	email, err := email.NewClient(emailProviderApiKey, logger)
-	if err != nil {
-		return nil
-	}
-
 	return &EmailService{
-		email:      email,
 		jobService: jobService,
 		logger:     logger,
 	}
 }
 
-func (s *EmailService) SendWelcomeEmail(
-	ctx context.Context,
+func (s *EmailService) EnqueueEmail(
 	recipient string,
-	name string,
+	template email.Template,
+	data map[string]string,
 ) error {
-	payload, err := json.Marshal(
-		job.WelcomeEmailPayload{
-			Username: name,
-		},
-	)
+	payload, err := json.Marshal(job.EmailPayload{
+		Recipient: recipient,
+		Template:  template,
+		Data:      data,
+	})
 	if err != nil {
 		return fmt.Errorf(
-			"failed to encode welcome email payload: %w",
+			"failed to encode email payload: %w",
 			err,
 		)
 	}
 
 	if err := s.jobService.Enqueue(job.Job{
-		Type:    job.JobTypeWelcomeEmail,
+		Type:    job.JobTypeEmail,
 		Payload: payload,
 	}); err != nil {
 		return fmt.Errorf(
-			"failed to enqueue welcome email: %w",
+			"failed to enqueue email: %w",
 			err,
 		)
 	}

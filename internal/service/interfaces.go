@@ -31,10 +31,10 @@ type UserRepository interface {
 	) (*model.User, error)
 }
 
-type EmailClient interface {
-	SendEmail(
+type EmailEnqueuer interface {
+	EnqueueEmail(
 		recipient string,
-		templateName email.Template,
+		template email.Template,
 		data map[string]string,
 	) error
 }

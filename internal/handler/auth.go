@@ -70,17 +70,6 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Send welcome email without failing registration.
-	if h.email != nil {
-		if err := h.email.SendWelcomeEmail(
-			r.Context(),
-			input.Email,
-			input.Username,
-		); err != nil {
-			h.logger.Error("failed to send welcome email", "error", err)
-		}
-	}
-
 	json.Write(w, http.StatusCreated, result)
 }
 

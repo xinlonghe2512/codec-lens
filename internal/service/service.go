@@ -34,21 +34,30 @@ func NewServices(
 	// Initialize password hasher
 	passwordHasher := password.NewHasher()
 
+	// Initialize email service.
+	emailService := NewEmailService(
+		s.JobService,
+		s.Logger,
+	)
+
+	// Initialize auth service.
+	authService := NewAuthService(
+		r.User,
+		tokenManager,
+		passwordHasher,
+		emailService,
+		s.Logger,
+	)
+
+	// Initialize user service.
+	userService := NewUserService(
+		r.User,
+		s.Logger,
+	)
+
 	return &Services{
-		Auth: NewAuthService(
-			r.User,
-			tokenManager,
-			passwordHasher,
-			s.Logger,
-		),
-		User: NewUserService(
-			r.User,
-			s.Logger,
-		),
-		Email: NewEmailService(
-			s.Config.IntegrationConfig.ResendAPIKey,
-			s.JobService,
-			s.Logger,
-		),
+		Auth:  authService,
+		User:  userService,
+		Email: emailService,
 	}, nil
 }

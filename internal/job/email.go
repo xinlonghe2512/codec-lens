@@ -5,65 +5,63 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 )
 
 type EmailHandler struct {
-	users  UserRepository
-	email  EmailClient
+	email  EmailSender
 	logger *logger.Logger
 }
 
 func NewEmailHandler(
-	users UserRepository,
-	email EmailClient,
+	email EmailSender,
 	logger *logger.Logger,
 ) *EmailHandler {
 	return &EmailHandler{
-		users:  users,
 		email:  email,
 		logger: logger,
 	}
 }
 
-type WelcomeEmailPayload struct {
-	Username string `json:"username"`
+type EmailPayload struct {
+	Recipient string            `json:"recipient"`
+	Template  email.Template    `json:"template"`
+	Data      map[string]string `json:"data"`
 }
 
-// handleWelcomeEmail handles welcome email jobs.
-func (h *EmailHandler) HandleWelcomeEmail(
+var _ Handler = (*EmailHandler)(nil)
+
+func (h *EmailHandler) HandleEmail(
 	ctx context.Context,
 	job Job,
 ) error {
-	var payload WelcomeEmailPayload
+	var payload EmailPayload
 
 	if err := json.Unmarshal(job.Payload, &payload); err != nil {
-		return fmt.Errorf(
-			"failed to decode welcome email payload: %w",
-			err,
-		)
+		return fmt.Errorf("failed to decode email payload: %w", err)
 	}
 
-	if payload.Username == "" {
-		return fmt.Errorf("username is required")
+	if payload.Recipient == "" {
+		return fmt.Errorf("email recipient is required")
 	}
 
-	user, err := h.users.GetByID(ctx, payload.Username)
-	if err != nil {
-		return fmt.Errorf("failed to retrieve user: %w", err)
+	if payload.Template == "" {
+		return fmt.Errorf("email template is required")
 	}
 
-	if err := h.email.SendWelcomeEmail(
-		ctx,
-		user.Email,
-		user.Username,
+	if err := h.email.SendEmail(
+		payload.Recipient,
+		payload.Template,
+		payload.Data,
 	); err != nil {
-		return fmt.Errorf("failed to send welcome email: %w", err)
+		return fmt.Errorf("failed to send email: %w", err)
 	}
 
 	h.logger.Info(
-		"welcome email sent",
-		"user_id", user.ID,
+		"email sent successfully",
+		"recipient", payload.Recipient,
+		"template", payload.Template,
 	)
 
 	return nil

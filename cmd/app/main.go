@@ -23,6 +23,7 @@ import (
 	"github.com/xinlonghe2512/codec-lens/internal/config"
 	"github.com/xinlonghe2512/codec-lens/internal/handler"
 	"github.com/xinlonghe2512/codec-lens/internal/job"
+	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/repository"
 	"github.com/xinlonghe2512/codec-lens/internal/router"
@@ -65,10 +66,20 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Initialize email provider client.
+	emailClient, err := email.NewClient(
+		config.IntegrationConfig.ResendAPIKey,
+		logger,
+	)
+	if err != nil {
+		logger.Error("failed to initialize email client", "error", err)
+		_ = server.Close()
+		os.Exit(1)
+	}
+
 	// Initialize job handlers.
 	emailHandler := job.NewEmailHandler(
-		repository.User,
-		services.Email,
+		emailClient,
 		logger,
 	)
 
