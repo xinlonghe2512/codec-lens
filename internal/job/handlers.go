@@ -4,5 +4,8 @@ package job
 func (s *JobService) RegisterHandlers(
 	emailHandler *EmailHandler,
 ) {
-	s.Register(WelcomeEmail, emailHandler.HandleWelcomeEmail)
+	s.Register(
+		WelcomeEmail,
+		emailHandler.HandleWelcomeEmail,
+	)
 }

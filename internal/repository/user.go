@@ -9,29 +9,19 @@ import (
 	"github.com/xinlonghe2512/codec-lens/internal/model"
 )
 
-var (
-	ErrUserNotFound       = errors.New("user not found")
-	ErrEmailAlreadyExists = errors.New("email already exists")
-)
+var ErrUserNotFound = errors.New("user not found")
 
-type UserRepository interface {
-	Create(ctx context.Context, user *model.User) error
-	GetByID(ctx context.Context, id string) (*model.User, error)
-	GetByEmail(ctx context.Context, email string) (*model.User, error)
-	UpdateDisplayNameById(ctx context.Context, id string, displayName string) (*model.User, error)
-}
-
-type userRepository struct {
+type UserRepository struct {
 	db *sql.DB
 }
 
-func newUserRepository(db *sql.DB) UserRepository {
-	return &userRepository{
+func NewUserRepository(db *sql.DB) *UserRepository {
+	return &UserRepository{
 		db: db,
 	}
 }
 
-func (r *userRepository) Create(
+func (r *UserRepository) Create(
 	ctx context.Context,
 	user *model.User,
 ) error {
@@ -60,7 +50,7 @@ func (r *userRepository) Create(
 	return err
 }
 
-func (r *userRepository) GetByID(
+func (r *UserRepository) GetByID(
 	ctx context.Context,
 	id string,
 ) (*model.User, error) {
@@ -92,7 +82,7 @@ func (r *userRepository) GetByID(
 	return &user, nil
 }
 
-func (r *userRepository) GetByEmail(
+func (r *UserRepository) GetByEmail(
 	ctx context.Context,
 	email string,
 ) (*model.User, error) {
@@ -129,7 +119,7 @@ func (r *userRepository) GetByEmail(
 	return &user, nil
 }
 
-func (r *userRepository) UpdateDisplayNameById(
+func (r *UserRepository) UpdateDisplayNameById(
 	ctx context.Context,
 	id string,
 	displayName string,

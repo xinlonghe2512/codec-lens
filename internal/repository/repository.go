@@ -5,11 +5,11 @@ import (
 )
 
 type Repositories struct {
-	User UserRepository
+	User *UserRepository
 }
 
 func NewRepositories(s *server.Server) *Repositories {
 	return &Repositories{
-		User: newUserRepository(s.Database),
+		User: NewUserRepository(s.Database),
 	}
 }

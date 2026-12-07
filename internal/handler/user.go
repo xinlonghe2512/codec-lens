@@ -5,11 +5,12 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/xinlonghe2512/codec-lens/internal/json"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/middleware"
+	"github.com/xinlonghe2512/codec-lens/internal/model"
 	"github.com/xinlonghe2512/codec-lens/internal/repository"
 	"github.com/xinlonghe2512/codec-lens/internal/service"
+	"github.com/xinlonghe2512/codec-lens/internal/util/json"
 )
 
 type UserHandler struct {
@@ -17,32 +18,73 @@ type UserHandler struct {
 	logger *logger.Logger
 }
 
-func NewUserHandler(user *service.UserService, logger *logger.Logger) *UserHandler {
+func NewUserHandler(
+	user *service.UserService,
+	logger *logger.Logger,
+) *UserHandler {
 	return &UserHandler{
 		user:   user,
 		logger: logger,
 	}
 }
 
-type UserHTTPResponse struct {
-	ID          string `json:"id"`
-	Email       string `json:"email"`
-	Username    string `json:"username"`
-	DisplayName string `json:"displayName"`
-	AvatarURL   string `json:"avatarUrl"`
-	Status      string `json:"status"`
+type UserResponse struct {
+	ID          string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
+	Email       string `json:"email" example:"user@example.com"`
+	Username    string `json:"username" example:"johndoe"`
+	DisplayName string `json:"displayName" example:"John Doe"`
+	AvatarURL   string `json:"avatarUrl" example:"https://example.com/avatar.png"`
+	Status      string `json:"status" example:"active"`
 }
 
-type UserHTTPErrorResponse struct {
+type UserErrorResponse struct {
 	Error string `json:"error" example:"invalid input"`
 }
 
-type UpdateDisplayNameHTTPResponse struct {
-	DisplayName string `json:"displayName"`
+type UpdateUserRequest struct {
+	Name  string `json:"name"`
+	Email string `json:"email"`
 }
 
-type UpdateDisplayNameHTTPErrorResponse struct {
-	Error string `json:"error" example:"invalid input"`
+type UpdateDisplayNameResponse struct {
+	DisplayName string `json:"displayName" example:"John Doe"`
+}
+
+// userToResponse converts a user model into an HTTP response.
+func userToResponse(user *model.User) UserResponse {
+	return UserResponse{
+		ID:          user.ID.String(),
+		Email:       user.Email,
+		Username:    user.Username,
+		DisplayName: user.DisplayName,
+		AvatarURL:   user.AvatarURL,
+		Status:      string(user.Status),
+	}
+}
+
+// writeJSON writes a JSON response and logs encoding errors.
+func (h *UserHandler) writeJSON(
+	w http.ResponseWriter,
+	status int,
+	data any,
+) {
+	if err := json.Write(w, status, data); err != nil {
+		h.logger.Error(
+			"failed to write JSON response",
+			"error", err,
+		)
+	}
+}
+
+// writeError writes a standardized JSON error response.
+func (h *UserHandler) writeError(
+	w http.ResponseWriter,
+	status int,
+	message string,
+) {
+	h.writeJSON(w, status, UserErrorResponse{
+		Error: message,
+	})
 }
 
 // GetMe godoc
@@ -51,8 +93,10 @@ type UpdateDisplayNameHTTPErrorResponse struct {
 // @Tags Users
 // @Produce json
 // @Security BearerAuth
-// @Success 200 {object} UserHTTPResponse
-// @Failure 401 {object} UserHTTPErrorResponse
+// @Success 200 {object} UserResponse
+// @Failure 401 {object} UserErrorResponse
+// @Failure 404 {object} UserErrorResponse
+// @Failure 500 {object} UserErrorResponse
 // @Router /users/me [get]
 func (h *UserHandler) GetMe(
 	w http.ResponseWriter,
@@ -61,7 +105,7 @@ func (h *UserHandler) GetMe(
 	userID := middleware.GetUserID(r)
 
 	if userID == "" {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		h.writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
@@ -69,28 +113,33 @@ func (h *UserHandler) GetMe(
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrInvalidInput):
-			http.Error(w, "invalid user ID", http.StatusBadRequest)
+			h.writeError(w, http.StatusBadRequest, "invalid user ID")
 
 		case errors.Is(err, repository.ErrUserNotFound):
-			http.Error(w, "user not found", http.StatusNotFound)
+			h.writeError(w, http.StatusNotFound, "user not found")
 
 		default:
-			http.Error(w, "failed to retrieve user", http.StatusInternalServerError)
+			h.logger.Error("failed to retrieve user", "error", err)
+			h.writeError(w, http.StatusInternalServerError, "failed to retrieve user")
 		}
 
 		return
 	}
 
-	json.Write(w, http.StatusOK, UserHTTPResponse{
-		ID:          user.ID.String(),
-		Email:       user.Email,
-		Username:    user.Username,
-		DisplayName: user.DisplayName,
-		AvatarURL:   user.AvatarURL,
-		Status:      string(user.Status),
-	})
+	h.writeJSON(w, http.StatusOK, userToResponse(user))
 }
 
+// GetByEmail godoc
+// @Summary Get user by email address
+// @Description Retrieve a user by their email address.
+// @Tags Users
+// @Produce json
+// @Param email query string true "User email address" example(user@example.com)
+// @Success 200 {object} UserResponse
+// @Failure 400 {object} UserErrorResponse
+// @Failure 404 {object} UserErrorResponse
+// @Failure 500 {object} UserErrorResponse
+// @Router /users [get]
 func (h *UserHandler) GetByEmail(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -98,7 +147,7 @@ func (h *UserHandler) GetByEmail(
 	email := strings.TrimSpace(r.URL.Query().Get("email"))
 
 	if email == "" {
-		http.Error(w, "email is required", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "email is required")
 		return
 	}
 
@@ -106,28 +155,36 @@ func (h *UserHandler) GetByEmail(
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrInvalidInput):
-			http.Error(w, "invalid email", http.StatusBadRequest)
+			h.writeError(w, http.StatusBadRequest, "invalid email")
 
 		case errors.Is(err, repository.ErrUserNotFound):
-			http.Error(w, "user not found", http.StatusNotFound)
+			h.writeError(w, http.StatusNotFound, "user not found")
 
 		default:
-			http.Error(w, "failed to retrieve user", http.StatusInternalServerError)
+			h.logger.Error("failed to retrieve user by email", "error", err)
+			h.writeError(w, http.StatusInternalServerError, "failed to retrieve user")
 		}
 
 		return
 	}
 
-	json.Write(w, http.StatusOK, UserHTTPResponse{
-		ID:          user.ID.String(),
-		Email:       user.Email,
-		Username:    user.Username,
-		DisplayName: user.DisplayName,
-		AvatarURL:   user.AvatarURL,
-		Status:      string(user.Status),
-	})
+	h.writeJSON(w, http.StatusOK, userToResponse(user))
 }
 
+// UpdateDisplayName godoc
+// @Summary Update user's display name
+// @Description Update the authenticated user's display name.
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body service.UpdateDisplayNameInput true "New display name"
+// @Success 200 {object} UpdateDisplayNameResponse
+// @Failure 400 {object} UserErrorResponse
+// @Failure 401 {object} UserErrorResponse
+// @Failure 404 {object} UserErrorResponse
+// @Failure 500 {object} UserErrorResponse
+// @Router /users/me/display-name [patch]
 func (h *UserHandler) UpdateDisplayName(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -135,14 +192,14 @@ func (h *UserHandler) UpdateDisplayName(
 	userID := middleware.GetUserID(r)
 
 	if userID == "" {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		h.writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
 	var input service.UpdateDisplayNameInput
 
 	if err := json.Read(r, &input); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
 
@@ -154,19 +211,20 @@ func (h *UserHandler) UpdateDisplayName(
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrInvalidInput):
-			http.Error(w, "display name is required", http.StatusBadRequest)
+			h.writeError(w, http.StatusBadRequest, "display name is required")
 
 		case errors.Is(err, repository.ErrUserNotFound):
-			http.Error(w, "user not found", http.StatusNotFound)
+			h.writeError(w, http.StatusNotFound, "user not found")
 
 		default:
-			http.Error(w, "failed to update display name", http.StatusInternalServerError)
+			h.logger.Error("failed to update display name", "error", err)
+			h.writeError(w, http.StatusInternalServerError, "failed to update display name")
 		}
 
 		return
 	}
 
-	json.Write(w, http.StatusOK, UpdateDisplayNameHTTPResponse{
+	h.writeJSON(w, http.StatusOK, UpdateDisplayNameResponse{
 		DisplayName: displayName,
 	})
 }

@@ -4,17 +4,22 @@ import (
 	"context"
 	"strings"
 
+	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/model"
-	"github.com/xinlonghe2512/codec-lens/internal/repository"
 )
 
 type UserService struct {
-	users repository.UserRepository
+	users  UserRepository
+	logger *logger.Logger
 }
 
-func NewUserService(users repository.UserRepository) *UserService {
+func NewUserService(
+	users UserRepository,
+	logger *logger.Logger,
+) *UserService {
 	return &UserService{
-		users: users,
+		users:  users,
+		logger: logger,
 	}
 }
 

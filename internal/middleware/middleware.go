@@ -10,6 +10,9 @@ type Middlewares struct {
 
 func NewCustomMiddlewares(s *server.Server) *Middlewares {
 	return &Middlewares{
-		Auth: NewAuthMiddleware(s),
+		Auth: NewAuthMiddleware(
+			&s.Config.AuthConfig,
+			s.Logger,
+		),
 	}
 }

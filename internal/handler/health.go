@@ -3,20 +3,18 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
+	"github.com/xinlonghe2512/codec-lens/internal/util/json"
 )
 
-// HealthHandler handles application health checks.
 type HealthHandler struct {
 	database *sql.DB
 	logger   *logger.Logger
 }
 
-// NewHealthHandler creates a new health handler.
 func NewHealthHandler(
 	database *sql.DB,
 	logger *logger.Logger,
@@ -27,18 +25,55 @@ func NewHealthHandler(
 	}
 }
 
-// Health checks whether the application is running.
+type HealthResponse struct {
+	Status    string    `json:"status" example:"healthy"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
+type HealthCheckDetail struct {
+	Status       string `json:"status" example:"healthy"`
+	ResponseTime string `json:"response_time,omitempty" example:"2ms"`
+	Error        string `json:"error,omitempty" example:"database is not initialized"`
+}
+
+type ReadinessResponse struct {
+	Status    string                       `json:"status" example:"healthy"`
+	Timestamp time.Time                    `json:"timestamp"`
+	Checks    map[string]HealthCheckDetail `json:"checks"`
+}
+
+// HealthCheck godoc
+// @Summary Liveness check
+// @Description Checks whether the application process is running.
+// @Tags Health
+// @Produce json
+// @Success 200 {object} HealthResponse
+// @Router /health [get]
 func (h *HealthHandler) HealthCheck(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
-	h.writeJSON(w, http.StatusOK, map[string]interface{}{
-		"status":    "healthy",
-		"timestamp": time.Now().UTC(),
-	})
+	response := HealthResponse{
+		Status:    "healthy",
+		Timestamp: time.Now().UTC(),
+	}
+
+	if err := json.Write(w, http.StatusOK, response); err != nil {
+		h.logger.Error(
+			"failed to write health check response",
+			"error", err,
+		)
+	}
 }
 
-// Ready checks whether the application is ready to serve requests.
+// Ready godoc
+// @Summary Readiness check
+// @Description Checks whether the application is ready to receive traffic by verifying database connectivity.
+// @Tags Health
+// @Produce json
+// @Success 200 {object} ReadinessResponse
+// @Failure 503 {object} ReadinessResponse
+// @Router /ready [get]
 func (h *HealthHandler) Ready(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -46,29 +81,30 @@ func (h *HealthHandler) Ready(
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 
-	checks := make(map[string]interface{})
+	checks := make(map[string]HealthCheckDetail)
 	isReady := true
 
 	// Check database connectivity.
 	if h.database == nil {
-		checks["database"] = map[string]interface{}{
-			"status": "unhealthy",
-			"error":  "database is not initialized",
+		checks["database"] = HealthCheckDetail{
+			Status: "unhealthy",
+			Error:  "database is not initialized",
 		}
 		isReady = false
 	} else {
 		start := time.Now()
 
 		if err := h.database.PingContext(ctx); err != nil {
-			checks["database"] = map[string]interface{}{
-				"status":        "unhealthy",
-				"response_time": time.Since(start).String(),
+			checks["database"] = HealthCheckDetail{
+				Status:       "unhealthy",
+				ResponseTime: time.Since(start).String(),
+				Error:        "database connection failed",
 			}
 			isReady = false
 		} else {
-			checks["database"] = map[string]interface{}{
-				"status":        "healthy",
-				"response_time": time.Since(start).String(),
+			checks["database"] = HealthCheckDetail{
+				Status:       "healthy",
+				ResponseTime: time.Since(start).String(),
 			}
 		}
 	}
@@ -81,25 +117,15 @@ func (h *HealthHandler) Ready(
 		healthStatus = "unhealthy"
 	}
 
-	h.writeJSON(w, status, map[string]interface{}{
-		"status":    healthStatus,
-		"timestamp": time.Now().UTC(),
-		"checks":    checks,
-	})
-}
+	response := ReadinessResponse{
+		Status:    healthStatus,
+		Timestamp: time.Now().UTC(),
+		Checks:    checks,
+	}
 
-// writeJSON writes a JSON HTTP response.
-func (h *HealthHandler) writeJSON(
-	w http.ResponseWriter,
-	status int,
-	data interface{},
-) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-
-	if err := json.NewEncoder(w).Encode(data); err != nil {
+	if err := json.Write(w, status, response); err != nil {
 		h.logger.Error(
-			"failed to encode health check response",
+			"failed to write readiness check response",
 			"error", err,
 		)
 	}

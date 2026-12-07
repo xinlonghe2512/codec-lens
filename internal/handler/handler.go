@@ -17,15 +17,21 @@ func NewHandlers(
 	services *service.Services,
 ) *Handlers {
 	return &Handlers{
+		// System Routes Handlers
 		Health: NewHealthHandler(
 			s.Database,
 			s.Logger,
 		),
 		OpenAPI: NewOpenAPIHandler(),
+
+		// Public Routes Handlers
 		Auth: NewAuthHandler(
 			services.Auth,
+			services.Email,
 			s.Logger,
 		),
+
+		// Private Routes Handlers
 		User: NewUserHandler(
 			services.User,
 			s.Logger,

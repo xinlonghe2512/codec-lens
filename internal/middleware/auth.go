@@ -7,16 +7,34 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xinlonghe2512/codec-lens/internal/server"
+	"github.com/xinlonghe2512/codec-lens/internal/config"
+	"github.com/xinlonghe2512/codec-lens/internal/lib/token"
+	"github.com/xinlonghe2512/codec-lens/internal/logger"
 )
 
 type AuthMiddleware struct {
-	server *server.Server
+	tokens *token.Manager
+	logger *logger.Logger
 }
 
-func NewAuthMiddleware(s *server.Server) *AuthMiddleware {
+func NewAuthMiddleware(
+	config *config.AuthConfig,
+	logger *logger.Logger,
+) *AuthMiddleware {
+	// Initialize token manager
+	tokens, err := token.NewManager(
+		config.JwtSecretKey,
+		config.JwtIssuer,
+		config.JwtAudience,
+		time.Duration(config.JwtAccessTokenTTL)*time.Second,
+	)
+	if err != nil {
+		return nil
+	}
+
 	return &AuthMiddleware{
-		server: s,
+		tokens: tokens,
+		logger: logger,
 	}
 }
 
@@ -32,7 +50,7 @@ func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 			return
 		}
 
-		claims, err := auth.server.TokenManager.Validate(parts[1])
+		claims, err := auth.tokens.Validate(parts[1])
 		if err != nil {
 			auth.unauthorized(w)
 			return
@@ -43,7 +61,7 @@ func (auth *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 		ctx = context.WithValue(ctx, UserRoleKey, claims.UserRole)
 		ctx = context.WithValue(ctx, PermissionsKey, claims.Permissions)
 
-		auth.server.Logger.Info(
+		auth.logger.Info(
 			"user authenticated successfully",
 			"user_id", claims.UserID,
 			"request_id", GetRequestID(r),

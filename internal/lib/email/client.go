@@ -3,11 +3,11 @@ package email
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 
 	"github.com/resend/resend-go/v4"
-	"github.com/xinlonghe2512/codec-lens/internal/config"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 )
 
@@ -18,11 +18,18 @@ type Client struct {
 	logger *logger.Logger
 }
 
-func NewClient(config *config.Config, logger *logger.Logger) *Client {
-	return &Client{
-		client: resend.NewClient(config.IntegrationConfig.ResendAPIKey),
-		logger: logger,
+func NewClient(
+	emailProviderApiKey string,
+	logger *logger.Logger,
+) (*Client, error) {
+	if emailProviderApiKey == "" {
+		return nil, errors.New("email service api key cannot be empty")
 	}
+
+	return &Client{
+		client: resend.NewClient(emailProviderApiKey),
+		logger: logger,
+	}, nil
 }
 
 func (c *Client) SendEmail(

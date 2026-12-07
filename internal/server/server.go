@@ -11,19 +11,15 @@ import (
 	"github.com/xinlonghe2512/codec-lens/internal/config"
 	"github.com/xinlonghe2512/codec-lens/internal/database"
 	"github.com/xinlonghe2512/codec-lens/internal/job"
-	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
-	"github.com/xinlonghe2512/codec-lens/internal/lib/token"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 )
 
 type Server struct {
-	Config       *config.Config
-	Logger       *logger.Logger
-	Database     *sql.DB
-	httpServer   *http.Server
-	JobService   *job.JobService
-	TokenManager *token.Manager
-	EmailClient  *email.Client
+	Config     *config.Config
+	Logger     *logger.Logger
+	Database   *sql.DB
+	HttpServer *http.Server
+	JobService *job.JobService
 }
 
 func NewServer(config *config.Config, logger *logger.Logger) (*Server, error) {
@@ -49,20 +45,6 @@ func NewServer(config *config.Config, logger *logger.Logger) (*Server, error) {
 
 	logger.Info("connected to database", "dsn", config.DatabaseConfig.GetDSN())
 
-	// Initialize token manager
-	tokenManager, err := token.NewManager(
-		config.AuthConfig.JwtSecretKey,
-		config.AuthConfig.JwtIssuer,
-		config.AuthConfig.JwtAudience,
-		time.Duration(config.AuthConfig.JwtAccessTokenTTL)*time.Second,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	// Initialize email client
-	emailClient := email.NewClient(config, logger)
-
 	// Initialize background job service
 	jobService := job.NewJobService(
 		logger,
@@ -71,19 +53,17 @@ func NewServer(config *config.Config, logger *logger.Logger) (*Server, error) {
 	)
 
 	server := &Server{
-		Config:       config,
-		Logger:       logger,
-		Database:     database,
-		JobService:   jobService,
-		TokenManager: tokenManager,
-		EmailClient:  emailClient,
+		Config:     config,
+		Logger:     logger,
+		Database:   database,
+		JobService: jobService,
 	}
 
 	return server, nil
 }
 
 func (server *Server) SetupHTTPServer(handler http.Handler) {
-	server.httpServer = &http.Server{
+	server.HttpServer = &http.Server{
 		Addr:         fmt.Sprintf(":%d", server.Config.ServerConfig.Port),
 		Handler:      handler,
 		ReadTimeout:  time.Duration(server.Config.ServerConfig.ReadTimeout) * time.Second,
@@ -93,7 +73,7 @@ func (server *Server) SetupHTTPServer(handler http.Handler) {
 }
 
 func (server *Server) Start() error {
-	if server.httpServer == nil {
+	if server.HttpServer == nil {
 		return errors.New("HTTP server not initialized")
 	}
 
@@ -104,7 +84,7 @@ func (server *Server) Start() error {
 		"Server has started",
 		"addr", server.Config.ServerConfig.Port)
 
-	err := server.httpServer.ListenAndServe()
+	err := server.HttpServer.ListenAndServe()
 	if errors.Is(err, http.ErrServerClosed) {
 		return nil
 	}
@@ -116,8 +96,8 @@ func (server *Server) Shutdown(ctx context.Context) error {
 	var shutdownErrors []error
 
 	// Stop HTTP server.
-	if server.httpServer != nil {
-		if err := server.httpServer.Shutdown(ctx); err != nil {
+	if server.HttpServer != nil {
+		if err := server.HttpServer.Shutdown(ctx); err != nil {
 			shutdownErrors = append(shutdownErrors,
 				fmt.Errorf("failed to shutdown HTTP server: %w", err))
 		}
@@ -136,7 +116,7 @@ func (server *Server) Shutdown(ctx context.Context) error {
 		}
 	}
 
-	return nil
+	return errors.Join(shutdownErrors...)
 }
 
 func (server *Server) Close() error {

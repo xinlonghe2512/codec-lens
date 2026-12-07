@@ -6,35 +6,23 @@ import (
 	"fmt"
 
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
-	"github.com/xinlonghe2512/codec-lens/internal/model"
 )
 
-type UserLookup interface {
-	GetByID(ctx context.Context, id string) (*model.User, error)
-}
-
-type EmailSender interface {
-	SendWelcomeEmail(
-		ctx context.Context,
-		recipient string,
-		name string,
-	) error
-}
 type EmailHandler struct {
-	userRepo     UserLookup
-	emailService EmailSender
-	logger       *logger.Logger
+	users  UserRepository
+	email  EmailClient
+	logger *logger.Logger
 }
 
 func NewEmailHandler(
-	userRepo UserLookup,
-	emailService EmailSender,
+	users UserRepository,
+	email EmailClient,
 	logger *logger.Logger,
 ) *EmailHandler {
 	return &EmailHandler{
-		userRepo:     userRepo,
-		emailService: emailService,
-		logger:       logger,
+		users:  users,
+		email:  email,
+		logger: logger,
 	}
 }
 
@@ -56,12 +44,12 @@ func (h *EmailHandler) HandleWelcomeEmail(
 		return fmt.Errorf("user ID is required")
 	}
 
-	user, err := h.userRepo.GetByID(ctx, payload.UserID)
+	user, err := h.users.GetByID(ctx, payload.UserID)
 	if err != nil {
 		return fmt.Errorf("failed to retrieve user: %w", err)
 	}
 
-	if err := h.emailService.SendWelcomeEmail(
+	if err := h.email.SendWelcomeEmail(
 		ctx,
 		user.Email,
 		user.Username,

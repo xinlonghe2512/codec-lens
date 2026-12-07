@@ -3,18 +3,20 @@ package handler
 import (
 	"net/http"
 
-	"github.com/xinlonghe2512/codec-lens/internal/json"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/service"
+	"github.com/xinlonghe2512/codec-lens/internal/util/json"
 )
 
 type AuthHandler struct {
 	auth   *service.AuthService
+	email  *service.EmailService
 	logger *logger.Logger
 }
 
 func NewAuthHandler(
 	auth *service.AuthService,
+	email *service.EmailService,
 	logger *logger.Logger,
 ) *AuthHandler {
 	return &AuthHandler{
@@ -23,7 +25,7 @@ func NewAuthHandler(
 	}
 }
 
-type AuthHTTPResponse struct {
+type AuthResponse struct {
 	ID          string `json:"id"`
 	Email       string `json:"email"`
 	Username    string `json:"username"`
@@ -33,7 +35,7 @@ type AuthHTTPResponse struct {
 	Token       string `json:"token"`
 }
 
-type AuthHTTPErrorResponse struct {
+type AuthErrorResponse struct {
 	Error string `json:"error" example:"invalid input"`
 }
 
@@ -44,22 +46,39 @@ type AuthHTTPErrorResponse struct {
 // @Accept json
 // @Produce json
 // @Param request body service.RegisterInput true "Registration details"
-// @Success 201 {object} AuthHTTPResponse
-// @Failure 400 {object} AuthHTTPErrorResponse
-// @Failure 409 {object} AuthHTTPErrorResponse
+// @Success 201 {object} AuthResponse
+// @Failure 400 {object} AuthErrorResponse
+// @Failure 409 {object} AuthErrorResponse
 // @Router /auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var input service.RegisterInput
 
 	if err := json.Read(r, &input); err != nil {
-		http.Error(w, "invalid request body", http.StatusBadRequest)
+		json.Write(w, http.StatusBadRequest, AuthErrorResponse{
+			Error: "invalid request body",
+		})
 		return
 	}
 
 	result, err := h.auth.Register(r.Context(), input)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		h.logger.Error("failed to register user", "error", err)
+
+		json.Write(w, http.StatusBadRequest, AuthErrorResponse{
+			Error: err.Error(),
+		})
 		return
+	}
+
+	// Send welcome email without failing registration.
+	if h.email != nil {
+		if err := h.email.SendWelcomeEmail(
+			r.Context(),
+			input.Email,
+			input.Username,
+		); err != nil {
+			h.logger.Error("failed to send welcome email", "error", err)
+		}
 	}
 
 	json.Write(w, http.StatusCreated, result)
@@ -72,8 +91,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 // @Accept json
 // @Produce json
 // @Param request body service.LoginInput true "Login credentials"
-// @Success 200 {object} AuthHTTPResponse
-// @Failure 401 {object} AuthHTTPErrorResponse
+// @Success 200 {object} AuthResponse
+// @Failure 401 {object} AuthErrorResponse
 // @Router /auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var input service.LoginInput

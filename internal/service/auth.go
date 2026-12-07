@@ -6,10 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xinlonghe2512/codec-lens/internal/lib/password"
-	"github.com/xinlonghe2512/codec-lens/internal/lib/token"
+	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/model"
-	"github.com/xinlonghe2512/codec-lens/internal/repository"
 )
 
 var (
@@ -19,19 +17,23 @@ var (
 )
 
 type AuthService struct {
-	users  repository.UserRepository
-	tokens *token.Manager
-	hasher *password.Hasher
+	users  UserRepository
+	tokens TokenManager
+	hasher PasswordHasher
+	logger *logger.Logger
 }
 
 func NewAuthService(
-	users repository.UserRepository,
-	tokens *token.Manager,
+	users UserRepository,
+	tokens TokenManager,
+	hasher PasswordHasher,
+	logger *logger.Logger,
 ) *AuthService {
 	return &AuthService{
 		users:  users,
 		tokens: tokens,
-		hasher: password.NewHasher(),
+		hasher: hasher,
+		logger: logger,
 	}
 }
 
@@ -77,7 +79,7 @@ func (s *AuthService) Register(
 	}
 
 	if err := s.users.Create(ctx, user); err != nil {
-		if errors.Is(err, repository.ErrEmailAlreadyExists) {
+		if errors.Is(err, ErrEmailAlreadyExists) {
 			return nil, ErrEmailAlreadyExists
 		}
 		return nil, err
