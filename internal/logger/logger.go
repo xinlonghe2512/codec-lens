@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/xinlonghe2512/codec-lens/internal/env"
+	"github.com/xinlonghe2512/codec-lens/internal/util/env"
 )
 
 type Config struct {

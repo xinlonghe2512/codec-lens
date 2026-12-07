@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/go-playground/validator/v10"
-	"github.com/xinlonghe2512/codec-lens/internal/env"
+	"github.com/xinlonghe2512/codec-lens/internal/util/env"
 )
 
 type Config struct {
