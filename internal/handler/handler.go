@@ -27,7 +27,6 @@ func NewHandlers(
 		// Public Routes Handlers
 		Auth: NewAuthHandler(
 			services.Auth,
-			services.Email,
 			s.Logger,
 		),
 

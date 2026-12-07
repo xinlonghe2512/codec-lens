@@ -10,13 +10,11 @@ import (
 
 type AuthHandler struct {
 	auth   *service.AuthService
-	email  *service.EmailService
 	logger *logger.Logger
 }
 
 func NewAuthHandler(
 	auth *service.AuthService,
-	email *service.EmailService,
 	logger *logger.Logger,
 ) *AuthHandler {
 	return &AuthHandler{
