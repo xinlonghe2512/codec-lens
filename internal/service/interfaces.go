@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
+	model "github.com/xinlonghe2512/codec-lens/internal/domain"
 	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
 	"github.com/xinlonghe2512/codec-lens/internal/lib/token"
-	"github.com/xinlonghe2512/codec-lens/internal/model"
 )
 
 type UserRepository interface {

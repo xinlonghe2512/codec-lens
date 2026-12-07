@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
+	model "github.com/xinlonghe2512/codec-lens/internal/domain"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
-	"github.com/xinlonghe2512/codec-lens/internal/model"
 )
 
 var (

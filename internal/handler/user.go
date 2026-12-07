@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/xinlonghe2512/codec-lens/internal/domain"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 	"github.com/xinlonghe2512/codec-lens/internal/middleware"
-	"github.com/xinlonghe2512/codec-lens/internal/model"
 	"github.com/xinlonghe2512/codec-lens/internal/repository"
 	"github.com/xinlonghe2512/codec-lens/internal/service"
 	"github.com/xinlonghe2512/codec-lens/internal/util/json"
@@ -51,7 +51,7 @@ type UpdateDisplayNameResponse struct {
 }
 
 // userToResponse converts a user model into an HTTP response.
-func userToResponse(user *model.User) UserResponse {
+func userToResponse(user *domain.User) UserResponse {
 	return UserResponse{
 		ID:          user.ID.String(),
 		Email:       user.Email,

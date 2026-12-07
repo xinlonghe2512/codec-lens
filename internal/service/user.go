@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
+	model "github.com/xinlonghe2512/codec-lens/internal/domain"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
-	"github.com/xinlonghe2512/codec-lens/internal/model"
 )
 
 type UserService struct {

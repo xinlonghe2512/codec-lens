@@ -6,7 +6,7 @@ import (
 	"errors"
 	"uuid"
 
-	"github.com/xinlonghe2512/codec-lens/internal/model"
+	"github.com/xinlonghe2512/codec-lens/internal/domain"
 )
 
 var ErrUserNotFound = errors.New("user not found")
@@ -23,7 +23,7 @@ func NewUserRepository(db *sql.DB) *UserRepository {
 
 func (r *UserRepository) Create(
 	ctx context.Context,
-	user *model.User,
+	user *domain.User,
 ) error {
 	user.ID = uuid.New()
 
@@ -53,8 +53,8 @@ func (r *UserRepository) Create(
 func (r *UserRepository) GetByID(
 	ctx context.Context,
 	id string,
-) (*model.User, error) {
-	var user model.User
+) (*domain.User, error) {
+	var user domain.User
 
 	err := r.db.QueryRowContext(
 		ctx,
@@ -85,8 +85,8 @@ func (r *UserRepository) GetByID(
 func (r *UserRepository) GetByEmail(
 	ctx context.Context,
 	email string,
-) (*model.User, error) {
-	var user model.User
+) (*domain.User, error) {
+	var user domain.User
 
 	err := r.db.QueryRowContext(
 		ctx,
@@ -123,7 +123,7 @@ func (r *UserRepository) UpdateDisplayNameById(
 	ctx context.Context,
 	id string,
 	displayName string,
-) (*model.User, error) {
+) (*domain.User, error) {
 	result, err := r.db.ExecContext(
 		ctx,
 		`UPDATE users
@@ -145,7 +145,7 @@ func (r *UserRepository) UpdateDisplayNameById(
 		return nil, ErrUserNotFound
 	}
 
-	var user model.User
+	var user domain.User
 
 	err = r.db.QueryRowContext(
 		ctx,

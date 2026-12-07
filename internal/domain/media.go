@@ -1,4 +1,4 @@
-package model
+package domain
 
 type Media struct {
 	Base
