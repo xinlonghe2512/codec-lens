@@ -5,7 +5,7 @@ func (s *JobService) RegisterHandlers(
 	emailHandler *EmailHandler,
 ) {
 	s.Register(
-		WelcomeEmail,
+		JobTypeWelcomeEmail,
 		emailHandler.HandleWelcomeEmail,
 	)
 }

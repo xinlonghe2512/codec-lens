@@ -26,6 +26,10 @@ func NewEmailHandler(
 	}
 }
 
+type WelcomeEmailPayload struct {
+	Username string `json:"username"`
+}
+
 // handleWelcomeEmail handles welcome email jobs.
 func (h *EmailHandler) HandleWelcomeEmail(
 	ctx context.Context,
