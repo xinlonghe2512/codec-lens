@@ -2,19 +2,23 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
+	"github.com/xinlonghe2512/codec-lens/internal/job"
 	"github.com/xinlonghe2512/codec-lens/internal/lib/email"
 	"github.com/xinlonghe2512/codec-lens/internal/logger"
 )
 
 type EmailService struct {
-	email  EmailClient
-	logger *logger.Logger
+	email      *email.Client
+	jobService *job.JobService
+	logger     *logger.Logger
 }
 
 func NewEmailService(
 	emailProviderApiKey string,
+	jobService *job.JobService,
 	logger *logger.Logger,
 ) *EmailService {
 	// Initialize email client
@@ -24,8 +28,9 @@ func NewEmailService(
 	}
 
 	return &EmailService{
-		email:  email,
-		logger: logger,
+		email:      email,
+		jobService: jobService,
+		logger:     logger,
 	}
 }
 
@@ -34,17 +39,26 @@ func (s *EmailService) SendWelcomeEmail(
 	recipient string,
 	name string,
 ) error {
-	data := map[string]string{
-		"Username": name,
-	}
-
-	err := s.email.SendEmail(
-		recipient,
-		email.TemplateWelcome,
-		data,
+	payload, err := json.Marshal(
+		job.WelcomeEmailPayload{
+			Username: name,
+		},
 	)
 	if err != nil {
-		return fmt.Errorf("failed to send welcome email: %w", err)
+		return fmt.Errorf(
+			"failed to encode welcome email payload: %w",
+			err,
+		)
+	}
+
+	if err := s.jobService.Enqueue(job.Job{
+		Type:    job.JobTypeWelcomeEmail,
+		Payload: payload,
+	}); err != nil {
+		return fmt.Errorf(
+			"failed to enqueue welcome email: %w",
+			err,
+		)
 	}
 
 	return nil

@@ -40,11 +40,11 @@ func (h *EmailHandler) HandleWelcomeEmail(
 		)
 	}
 
-	if payload.UserID == "" {
-		return fmt.Errorf("user ID is required")
+	if payload.Username == "" {
+		return fmt.Errorf("username is required")
 	}
 
-	user, err := h.users.GetByID(ctx, payload.UserID)
+	user, err := h.users.GetByID(ctx, payload.Username)
 	if err != nil {
 		return fmt.Errorf("failed to retrieve user: %w", err)
 	}

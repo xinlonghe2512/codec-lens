@@ -7,11 +7,11 @@ import (
 const WelcomeEmail = "email:welcome"
 
 type WelcomeEmailPayload struct {
-	UserID string `json:"user_id"`
+	Username string `json:"username"`
 }
 
-func NewWelcomeEmailPayload(userID string) ([]byte, error) {
+func NewWelcomeEmailPayload(username string) ([]byte, error) {
 	return json.Marshal(WelcomeEmailPayload{
-		UserID: userID,
+		Username: username,
 	})
 }

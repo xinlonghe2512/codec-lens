@@ -47,6 +47,7 @@ func NewServices(
 		),
 		Email: NewEmailService(
 			s.Config.IntegrationConfig.ResendAPIKey,
+			s.JobService,
 			s.Logger,
 		),
 	}, nil
